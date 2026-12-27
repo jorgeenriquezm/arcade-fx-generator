@@ -1,0 +1,1441 @@
+/* Una consola portátil de 8 bits: carcasa gris, serigrafía azul, pantalla verde y botones A/B. */
+
+:root {
+  --body: #cbc9cd;
+  --body-light: #dedce0;
+  --key: #e4e2e6;
+  --key-side: #a3a0aa;
+  --groove: #b4b1b9;
+  --ink: #23265e;
+  --ink-soft: #54567c;
+  --berry: #a01f5c;
+  --berry-side: #651039;
+  --bezel: #5b5967;
+  --bezel-dark: #403e4b;
+  --bezel-text: #dcdae4;
+
+  /* Los cuatro tonos de la pantalla. El código los lee de aquí. */
+  --lcd-0: #b2c04b;
+  --lcd-1: #93a43c;
+  --lcd-2: #6c8638;
+  --lcd-3: #1c3521;
+
+  --font: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --lcd-font: 'Silkscreen', monospace;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  scrollbar-color: var(--key-side) transparent;
+  scrollbar-width: thin;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--body);
+  color: var(--ink);
+  font: 500 16px/1.35 var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- estructura */
+
+#app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 16px 28px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 16px 28px 40px;
+}
+
+.top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.brand {
+  margin: 0;
+  font: italic 700 27px/1 var(--font);
+  letter-spacing: -0.01em;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--groove);
+}
+
+.tabs button {
+  padding: 7px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-weight: 600;
+}
+
+.tabs button:hover {
+  background: var(--body-light);
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--bezel);
+  color: #fff;
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 28px;
+  align-items: center;
+}
+
+/* ---------------------------------------------------------------- pantalla */
+
+.bezel {
+  padding: 10px 18px 20px;
+  border-radius: 14px 14px 52px 14px;
+  background: var(--bezel);
+  color: var(--bezel-text);
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 22px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+/* Las dos rayas de color impresas junto a la pantalla */
+.strip::after {
+  content: '';
+  flex: 1;
+  height: 7px;
+  border: solid;
+  border-width: 2px 0;
+  border-color: #c0457e transparent #6a70c4;
+}
+
+.strip-text {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.key-area,
+.key-line {
+  width: 14px;
+  height: 10px;
+  background: var(--lcd-2);
+}
+
+.key-line {
+  height: 3px;
+  margin-left: 10px;
+  background: var(--lcd-1);
+}
+
+.led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #3c2030;
+}
+
+.sounding .led,
+.led.on {
+  background: #ff4d6d;
+  box-shadow: 0 0 8px #ff4d6d;
+}
+
+.lcd {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--lcd-0);
+  color: var(--lcd-3);
+  box-shadow: 0 0 0 3px var(--bezel-dark);
+  font-family: var(--lcd-font);
+}
+
+.lcd canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.wave-lcd canvas {
+  margin: 0 auto;
+}
+
+.lcd-title,
+.lcd-time {
+  position: absolute;
+  top: 6px;
+  /* A 24 px, los puntos de la letra miden lo mismo que los de la pantalla */
+  font-size: 24px;
+  line-height: 1;
+}
+
+.lcd-title {
+  left: 12px;
+}
+
+.lcd-time {
+  right: 12px;
+}
+
+/* ---------------------------------------------------------------- teclas */
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--key);
+  box-shadow: 0 3px 0 var(--key-side);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.key:hover:not(:disabled) {
+  background: #f0eef2;
+}
+
+.key:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--key-side);
+  transform: translateY(2px);
+}
+
+.key:disabled {
+  color: #8f8c9b;
+}
+
+.key.square {
+  width: 38px;
+  padding: 0;
+}
+
+/* Mientras se prepara lo que descarga */
+[aria-busy='true'] {
+  cursor: progress;
+  animation: busy 0.5s 0.15s ease-in-out infinite alternate;
+}
+
+@keyframes busy {
+  to {
+    opacity: 0.4;
+  }
+}
+
+.key.primary,
+.key.danger {
+  background: var(--berry);
+  box-shadow: 0 3px 0 var(--berry-side);
+  color: #fff;
+}
+
+.key.primary:hover:not(:disabled),
+.key.danger:hover:not(:disabled) {
+  background: #b52a6b;
+}
+
+.key.primary:active:not(:disabled),
+.key.danger:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--berry-side);
+}
+
+.key.primary:disabled {
+  background: #b9a3b0;
+  box-shadow: 0 3px 0 #9b8693;
+  color: #f1eaee;
+}
+
+.text {
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #f4f3f5;
+  box-shadow: inset 0 2px 0 var(--key-side);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- barra de guardado */
+
+.savebar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.savebar .text {
+  flex: 1 1 150px;
+}
+
+/* ---------------------------------------------------------------- efectos */
+
+.pads {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 9px 8px;
+}
+
+.pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 60px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--key);
+  box-shadow: 0 4px 0 var(--key-side);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.pad:hover {
+  background: #f0eef2;
+}
+
+.pad:active {
+  box-shadow: 0 1px 0 var(--key-side);
+  transform: translateY(3px);
+}
+
+.pad.current {
+  background: var(--ink);
+  box-shadow: 0 4px 0 #10123a;
+  color: #fff;
+}
+
+.pad.current:active {
+  box-shadow: 0 1px 0 #10123a;
+}
+
+.tweaks {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px 32px;
+  align-items: start;
+}
+
+/* ---------------------------------------------------------------- deslizadores */
+
+.sliders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 28px;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+}
+
+.slider-label {
+  font-weight: 600;
+}
+
+.slider-value {
+  text-align: right;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+input[type='range'] {
+  --from: 0%;
+  --to: 0%;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  /* La guía empieza y acaba en el centro del mando, no en su borde */
+  --inset: 8px;
+  --track: linear-gradient(
+    to right,
+    var(--groove) var(--from),
+    var(--ink) var(--from),
+    var(--ink) var(--to),
+    var(--groove) var(--to)
+  );
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 26px;
+  margin-top: -10px;
+  border: 0;
+  border-radius: 5px;
+  background: linear-gradient(to right, transparent 7px, #8f8ca0 7px, #8f8ca0 9px, transparent 9px) center / 100% 14px no-repeat var(--bezel-dark);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: linear-gradient(to right, transparent 7px, #8f8ca0 7px, #8f8ca0 9px, transparent 9px) center / 100% 14px no-repeat var(--bezel-dark);
+}
+
+input[type='range']:focus-visible {
+  outline-offset: 0;
+  border-radius: 6px;
+}
+
+/* Marca del punto de reposo */
+input[type='range'].centered {
+  background: linear-gradient(var(--key-side), var(--key-side)) center / 2px 18px no-repeat;
+}
+
+/* ---------------------------------------------------------------- elección */
+
+.choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  padding: 0;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice-options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.choice-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--key);
+  box-shadow: 0 3px 0 var(--key-side);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choice-face:hover {
+  background: #f0eef2;
+}
+
+.choice input:checked + .choice-face {
+  background: var(--ink);
+  box-shadow: 0 1px 0 #10123a;
+  color: #fff;
+  transform: translateY(2px);
+}
+
+.choice input:focus-visible + .choice-face {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.waves .choice-options {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, 112px);
+  margin-top: 5px;
+}
+
+.segmented .choice-options {
+  margin-top: 3px;
+  gap: 6px;
+}
+
+.segmented .choice-face {
+  min-height: 26px;
+  padding: 0;
+  border-radius: 6px;
+}
+
+/* ---------------------------------------------------------------- botones A y B */
+
+.cluster {
+  display: flex;
+  gap: 18px;
+  padding: 0 6px;
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 92px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* En diagonal, como manda la tradición: B abajo y A arriba */
+.round-b {
+  margin-top: 34px;
+}
+
+.round-a {
+  margin-bottom: 34px;
+}
+
+.round-face {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 11px;
+  border-radius: 50%;
+  background: var(--berry);
+  box-shadow:
+    0 5px 0 var(--berry-side),
+    0 5px 0 5px var(--groove);
+  color: #fff;
+}
+
+.round:hover .round-face {
+  background: #b52a6b;
+}
+
+.round:active .round-face {
+  box-shadow:
+    0 1px 0 var(--berry-side),
+    0 1px 0 5px var(--groove);
+  transform: translateY(4px);
+}
+
+kbd {
+  color: var(--ink-soft);
+  font: 500 13px/1.2 var(--font);
+}
+
+/* ---------------------------------------------------------------- música */
+
+.params {
+  display: grid;
+  gap: 18px;
+}
+
+.params .sliders {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.tracks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.track {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding-right: 4px;
+  border-radius: 6px 6px 0 0;
+  background: var(--bezel-dark);
+}
+
+.track.current {
+  background: var(--lcd-0);
+  color: var(--lcd-3);
+}
+
+.track button {
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+.track-name {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px 0 10px;
+  overflow: hidden;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track.is-muted .track-name {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.track-tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  padding: 0;
+  opacity: 0.6;
+}
+
+.track-tool:hover,
+.track-tool.on {
+  opacity: 1;
+}
+
+.track-tool:disabled {
+  opacity: 0.22;
+}
+
+.grid-lcd {
+  display: grid;
+  grid-template: 22px auto / 58px minmax(0, 1fr);
+  padding: 4px 8px 8px 0;
+  border-radius: 0 0 4px 4px;
+}
+
+.grid-chords {
+  display: grid;
+  grid-area: 1 / 2;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.grid-chords span {
+  padding: 1px 0 0 5px;
+  overflow: hidden;
+  font: 600 14px/1.4 var(--font);
+  white-space: nowrap;
+}
+
+.grid-chords b {
+  margin-right: 8px;
+  font-weight: 400;
+  opacity: 0.55;
+}
+
+.grid-labels {
+  display: grid;
+  grid-area: 2 / 1;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.grid-labels span {
+  align-self: center;
+  padding-right: 8px;
+  font: 600 13px/1 var(--font);
+  text-align: right;
+  opacity: 0.8;
+}
+
+.grid-labels .tonic {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.grid-cells {
+  position: relative;
+  grid-area: 2 / 2;
+}
+
+.grid-cells canvas {
+  width: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.grid-cells canvas:focus-visible {
+  outline: 0;
+}
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--lcd-3);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+/* El instrumento y las páginas van impresos en el marco, bajo la rejilla */
+.music .bezel {
+  padding-bottom: 8px;
+}
+
+.grid-foot {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 24px;
+  margin-top: 8px;
+}
+
+.grid-foot label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.grid-foot select {
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bezel-dark);
+  color: var(--bezel-text);
+}
+
+.pager {
+  display: flex;
+  gap: 6px;
+}
+
+.pager button {
+  min-width: 34px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bezel-dark);
+  color: var(--bezel-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager .current {
+  background: var(--lcd-0);
+  color: var(--lcd-3);
+}
+
+/* ---------------------------------------------------------------- phaser */
+
+.game-lcd {
+  height: 192px;
+}
+
+.game-lcd canvas {
+  margin: 0 auto;
+}
+
+.phaser .deck {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cross {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  margin-bottom: 11px;
+  border-radius: 50%;
+  background: var(--groove);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cross::before,
+.cross::after {
+  content: '';
+  position: absolute;
+  inset: 10px 40px;
+  border-radius: 7px;
+  background: var(--bezel-dark);
+}
+
+.cross::after {
+  inset: 40px 10px;
+}
+
+.cross i {
+  position: absolute;
+  z-index: 1;
+  top: 51px;
+  left: 20px;
+  width: 9px;
+  height: 14px;
+  background: #8f8ca0;
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.cross i:last-child {
+  right: 20px;
+  left: auto;
+  transform: scaleX(-1);
+}
+
+.cross[data-direction='-1'] {
+  transform: perspective(260px) rotateY(-14deg);
+}
+
+.cross[data-direction='1'] {
+  transform: perspective(260px) rotateY(14deg);
+}
+
+.sounds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.sounds label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.sounds .wide {
+  grid-column: 1 / -1;
+}
+
+.sounds select {
+  width: 100%;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--key);
+  box-shadow: 0 2px 0 var(--key-side);
+  font-weight: 500;
+}
+
+.sounds-empty {
+  max-width: 32ch;
+  margin: 0;
+}
+
+.snippet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 20px;
+  align-items: center;
+}
+
+.snippet h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.snippet p {
+  grid-row: 2;
+  margin: 0;
+}
+
+.snippet .key {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.snippet pre {
+  grid-column: 1 / -1;
+  max-height: 260px;
+  margin: 10px 0 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border-radius: 10px;
+  background: #f4f3f5;
+  font: 14px/1.55 ui-monospace, Consolas, Menlo, monospace;
+}
+
+/* ---------------------------------------------------------------- banco */
+
+.bank {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 12px;
+  max-height: calc(100vh - 116px);
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--body-light);
+}
+
+.bank-head {
+  display: flex;
+  gap: 8px;
+}
+
+.bank select {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--key);
+  box-shadow: 0 3px 0 var(--key-side);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.bank-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -6px;
+  overflow-y: auto;
+}
+
+.bank h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 8px 4px;
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bank h3:first-child {
+  margin-top: 0;
+}
+
+.bank ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bank li {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 7px;
+}
+
+.bank li:hover,
+.bank li:focus-within {
+  background: var(--key);
+}
+
+.bank li.new {
+  animation: new-item 1.6s;
+}
+
+@keyframes new-item {
+  0%,
+  40% {
+    background: #f3d9e5;
+  }
+}
+
+.bank-name {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.bank-name:hover {
+  background: var(--body-light);
+}
+
+.bank-name:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+  background: #fff;
+}
+
+.bank-time {
+  padding: 0 6px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mini {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+}
+
+.mini:hover {
+  background: var(--groove);
+}
+
+.mini.play {
+  background: var(--ink);
+  color: #fff;
+}
+
+.mini.play:hover {
+  background: #383c86;
+}
+
+.bank-empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 4px 6px 8px;
+}
+
+.bank-empty p {
+  margin: 0;
+}
+
+.bank-foot {
+  display: grid;
+  gap: 12px;
+}
+
+.format {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 12px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.format .choice-options {
+  margin: 0;
+}
+
+.format p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.bank-export {
+  display: flex;
+  gap: 8px;
+}
+
+.bank-export .key {
+  padding: 0 12px;
+}
+
+.bank-export .primary {
+  flex: 1;
+}
+
+.menu {
+  position: absolute;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: #f4f3f5;
+  box-shadow: 0 8px 24px rgb(35 38 94 / 0.28);
+  color: var(--ink);
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+
+.menu button:hover {
+  background: var(--body-light);
+}
+
+/* ---------------------------------------------------------------- avisos y diálogos */
+
+/* En el hueco libre de la cabecera, para no tapar los controles */
+.toast {
+  position: fixed;
+  top: 16px;
+  right: max(28px, calc((100vw - 1320px) / 2 + 28px));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 28px);
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+  visibility: hidden;
+}
+
+.toast.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  visibility: visible;
+}
+
+.toast-action {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.dialog {
+  width: min(380px, calc(100vw - 32px));
+  padding: 22px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--body-light);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(35 38 94 / 0.4);
+}
+
+.dialog h2 {
+  margin: 0 0 14px;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.dialog p {
+  margin: 0;
+}
+
+.dialog .text {
+  width: 100%;
+}
+
+.dialog .text + p,
+.dialog p + p {
+  margin-top: 12px;
+}
+
+.dialog .warning {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f3d9e5;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* ---------------------------------------------------------------- pantallas pequeñas */
+
+@media (max-width: 1080px) {
+  /* Aquí no cabe al lado de las pestañas */
+  .toast {
+    top: auto;
+    bottom: 20px;
+  }
+
+  /* El icono encima del nombre, que al lado no cabe */
+  .moods .choice-face {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 58px;
+    line-height: 1.1;
+  }
+
+  #app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bank {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 760px) {
+  #app {
+    padding: 12px 14px 90px;
+  }
+
+  .top {
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+  }
+
+  .brand {
+    font-size: 21px;
+  }
+
+  .tabs button {
+    padding: 7px 10px;
+  }
+
+  .bezel {
+    margin: 0 -6px;
+    padding: 8px 10px 16px;
+    border-bottom-right-radius: 36px;
+  }
+
+  .deck,
+  .tweaks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .round-a,
+  .round-b {
+    margin: 0;
+  }
+
+  /* Siempre a mano, al alcance del pulgar */
+  .effects .cluster,
+  .music .cluster {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 5;
+    gap: 8px;
+    padding: 8px 14px 12px;
+    background: var(--body-light);
+    box-shadow: 0 -1px 0 var(--groove);
+  }
+
+  .effects .round,
+  .music .round {
+    flex: 1;
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .effects .round-face,
+  .music .round-face {
+    width: 46px;
+    height: 46px;
+    margin: 0 0 4px;
+    box-shadow: 0 4px 0 var(--berry-side);
+  }
+
+  .effects kbd,
+  .music kbd {
+    display: none;
+  }
+
+  .toast {
+    top: auto;
+    right: 14px;
+    bottom: 84px;
+    left: 14px;
+    justify-content: space-between;
+  }
+
+  /* Como en la consola: cruceta a la izquierda, botones a la derecha y los ajustes debajo */
+  .phaser .deck {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 20px 10px;
+  }
+
+  .phaser .deck > :nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .phaser .cluster {
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0;
+  }
+
+  .sounds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pads {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pad {
+    height: 54px;
+  }
+
+  .waves .choice-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sliders,
+  .params .sliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+  }
+
+  .tracks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 6px;
+  }
+
+  .track {
+    border-radius: 6px;
+  }
+
+  .moods .choice-options {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .grid-lcd {
+    border-radius: 4px;
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .music .bezel {
+    padding-bottom: 16px;
+  }
+
+  .grid-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    height: auto;
+    margin-top: 12px;
+  }
+
+  .grid-foot label {
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .grid-foot select {
+    flex: 1;
+    height: 36px;
+  }
+
+  .pager {
+    gap: 4px;
+  }
+
+  .pager button {
+    min-width: 32px;
+    height: 36px;
+    padding: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
