@@ -338,6 +338,8 @@ export class TestGame {
       // Las teclas las reparte la app: Phaser las capturaría también al escribir en un campo
       input: { keyboard: false, mouse: false, touch: false, gamepad: false },
       audio: { context: o.context },
+      // Sin blob: para las imágenes, que la CSP de muchos servidores bloquea
+      loader: { imageLoadType: 'HTMLImageElement' },
       physics: { default: 'arcade' },
       scene: [this.loader, level],
     });

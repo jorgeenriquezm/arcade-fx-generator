@@ -1,0 +1,12 @@
+# Para servidores Apache o LiteSpeed; los demás lo ignoran.
+# Si la web principal tiene una CSP, esta carpeta la hereda y la app se queda sin audio. Esta permite lo que necesita:
+#   script-src 'wasm-unsafe-eval'  los codificadores de MP3 y OGG son WebAssembly (no permite eval)
+#   connect-src data: blob:        el codificador va dentro del código, y Phaser carga el audio sin pasar por el servidor
+#   img-src y media-src blob:      Phaser
+<IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+    # index.html siempre fresco: así cada subida se ve sin vaciar la caché
+    <FilesMatch "\.html$">
+        Header always set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

@@ -97,6 +97,8 @@ Un MP3 normal añade silencio al principio y al final, y eso descoloca los audio
 
 `npm run build` deja en `dist/` una web estática que funciona en cualquier alojamiento y en cualquier carpeta. Los enlaces compartidos abren la dirección desde la que se crearon, así que créalos en la versión publicada.
 
+Si tu servidor envía una política de seguridad de contenido (CSP), la app necesita `'wasm-unsafe-eval'` en `script-src` y `data: blob:` en `connect-src`; sin eso no hay MP3 ni OGG y la pestaña Phaser se queda muda. En Apache y LiteSpeed lo resuelve el `.htaccess` incluido, así que sube también ese archivo oculto.
+
 ## Código
 
 Hecha con TypeScript, Vite y Phaser 4, sin framework de interfaz.

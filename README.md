@@ -99,6 +99,8 @@ A regular MP3 adds silence at the start and the end, which shifts audio sprites 
 
 `npm run build` creates a static site in `dist/` that works on any host and in any folder. Shared links open the address they were created from, so create them in the published version.
 
+If your server sends a Content Security Policy, the app needs `'wasm-unsafe-eval'` in `script-src` and `data: blob:` in `connect-src`; without them there is no MP3 or OGG and the Phaser tab is silent. On Apache and LiteSpeed the included `.htaccess` takes care of it, so upload that hidden file too.
+
 ## Code
 
 Built with TypeScript, Vite and Phaser 4, with no UI framework. Code comments are in Spanish.
